@@ -307,33 +307,37 @@ StyledWindow {
     Item {
         id: overviewWallpaperLayer
 
-        property bool active: visibilities.overview || warming
+        property bool active: visibilities.overview
         property bool keepAlive: false
-        property bool warming: false
         property real _maxBorder: Math.max(1, Math.min(root.width, root.height) * 0.15)
         property real bgScale: 1.0 + (dynamicBorderThickness / _maxBorder) * 0.1
 
+        // Built on first open instead of at boot, and released once it has been
+        // closed for a while: the backdrop is only ever needed while the overview
+        // is on screen, and a decoded 1920x1080 wallpaper is not cheap to hold.
         onActiveChanged: {
-            if (active)
+            if (active) {
                 keepAlive = true;
+                releaseTimer.stop();
+            } else {
+                releaseTimer.restart();
+            }
         }
 
         anchors.fill: parent
         visible: active || opacity > 0
+        // The layer is load-bearing: without it the opacity fade applies per child,
+        // and the white mask shapes under the MultiEffect flash through for a few
+        // frames while the backdrop is being revealed.
         layer.enabled: true
-        opacity: warming ? 0.004 : ((visibilities.overview && wallpaperLoader.status === Loader.Ready) ? 1 : 0)
+        opacity: (visibilities.overview && wallpaperLoader.status === Loader.Ready) ? 1 : 0
 
-        Behavior on opacity { NumberAnimation { duration: overviewWallpaperLayer.warming ? 0 : animConfig.wallpaperDuration; easing.type: animConfig.easingType } }
+        Behavior on opacity { NumberAnimation { duration: animConfig.wallpaperDuration; easing.type: animConfig.easingType } }
         Timer {
-            running: true
-            interval: 2500
-            onTriggered: { overviewWallpaperLayer.warming = true; warmDone.start(); }
-        }
-        Timer {
-            id: warmDone
+            id: releaseTimer
 
-            interval: 400
-            onTriggered: overviewWallpaperLayer.warming = false
+            interval: 30000
+            onTriggered: overviewWallpaperLayer.keepAlive = false
         }
         Item {
             id: scaledWallpaperContainer
