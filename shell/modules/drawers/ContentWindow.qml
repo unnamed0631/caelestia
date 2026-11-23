@@ -387,17 +387,9 @@ StyledWindow {
                 Config.screen: root.screen.name
             }
         }
-        ShaderEffectSource {
-            id: overviewWallpaperSource
-
-            sourceItem: scaledWallpaperContainer
-            anchors.fill: parent
-            hideSource: false
-            visible: false
-        }
         MultiEffect {
             anchors.fill: parent
-            source: overviewWallpaperSource
+            source: scaledWallpaperContainer
             autoPaddingEnabled: false
             maskEnabled: true
             maskSource: ShaderEffectSource {
